@@ -1,5 +1,5 @@
 Difficulty Mod
-Version 1.1
+Version 1.2
 Daemon_n and Perry R
 
 ABOUT
