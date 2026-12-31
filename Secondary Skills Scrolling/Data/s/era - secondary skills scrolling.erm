@@ -48,15 +48,11 @@ ZVSE2
 !?FU(sss_FixPlayerHeroesData);
   !#VA(playerID:x);
 
-  !!UN:C4881872/(UNC_INT8)/?(secSkillLimit:y);
   !!OW:H(playerID)/1;
-
   !!re i/2/v1/1/1;
     !!FU(sss_SetUpSSArray):Pvi/?(skillsList:y)/?(skills:y);
-    !!VR(skills):F0/(secSkillLimit);
-    !!HEvi:S(skills);
+    !!FU(sss_ApplySkills):Pvi/(skillsList)/(skills)/0;
   !!en;
-
 
 !?FU(OnKeyPressed_HeroScreen)&i^key^=(KEY_PRIOR)|i^key^=(KEY_NEXT);
   !!VRi^sss_CurrentPage^&i^key^=(KEY_PRIOR):-1;
@@ -69,15 +65,12 @@ ZVSE2
 !#VA(page:x);
 
   !!FU(sss_SetUpSSArray):P(CURRENT_HERO)/?(skillsList:y)/?(skills:y);
-  !!FU&(skills)=0:E;
-
-  !!UN:C7620583/1/?(maxToShow:y);                    // y6 - максимальное количество втор.навыков отображаемых в окне героя
-
-  !!VR(totalPages:y):S(skills) :(maxToShow); F1/(maxToShow);
-  !!VR(remainder:y):S(skills) %(maxToShow);
-  !!if&(remainder);
-    !!VR(totalPages):+1;
+  !!UN:C7620583/1/?(maxToShow:y);
+  !!if&(maxToShow)<1;
+    !!VR(maxToShow):S8;
   !!en;
+  !!VR(totalPages:y):S(skills) +(maxToShow) -1 :(maxToShow);
+  !!VR(totalPages):F1/28;
   !!if&(page)>(totalPages);
     !!VRi^sss_CurrentPage^:S1;
   !!el&(page)<1;
@@ -85,20 +78,27 @@ ZVSE2
   !!en;
 
   !!VR(startSkill:y):Si^sss_CurrentPage^ -1 *(maxToShow);
-  !!VR(lastSkill:y):Si^sss_CurrentPage^ *(maxToShow);
+  !!FU(sss_ApplySkills):P(CURRENT_HERO)/(skillsList)/(skills)/(startSkill);
 
-  !!VR(lastSkill)&(lastSkill)>(skills):S(skills) %(maxToShow) +(startSkill);
-  !!VR(skillsToShow:y):S(lastSkill) -(startSkill);
-
-  !!HE(CURRENT_HERO):S(skillsToShow);
-
-  !!re i/(startSkill)/(lastSkill)/1/-1;
-    !!SN:M(skillsList)/i/?(skill:y);
-    !!VR(slot:y):Si -(startSkill) +1;
-    !!HE(CURRENT_HERO):S(slot)/(skill)/1;
+!?FU(sss_ApplySkills);
+!#VA(hero:x) (list:x) (count:x) (start:x);
+  !!HE(hero):Z?(ptr:y);
+  !!VR(positions:y):S(ptr) +229;
+  !!re i/(SEC_SKILL_FIRST)/(SEC_SKILL_LAST);
+    !!UN:C(positions)/i/1/0;
   !!en;
 
-  *!UN:C(hero)/257/4/(storedSkills);
+  ** Rotate the complete list so the requested page occupies the first slots.
+  !!re i/0/(count)/1/-1;
+    !!VR(index:y):Si +(start);
+    !!VR(index)&(index)>=(count):-(count);
+    !!SN:M(list)/(index)/?(skill:y);
+    !!VR(slot:y):Si +1;
+    !!UN:C(positions)/(skill)/1/(slot);
+  !!en;
+  !!UN:C4881872/1/?(limit:y);
+  !!VR(count):F0/(limit);
+  !!HE(hero):S(count);
 
 !?FU(sss_SetUpSSArray);
 !#VA(hero:x) (skillsList:x) (skills:x);
@@ -115,6 +115,9 @@ ZVSE2
           !!if&(warfarePlaced:y)=(FALSE);
             !!VR(warfarePlaced:y):S(TRUE);
             !!IF:W(hero);
+            !!if&w48<>(SKILL_BALLISTICS)/w48<>(SKILL_ARTILLERY)/w48<>(SKILL_FIRST_AID);
+              !!VRw48:Si;
+            !!en;
             !!FU(Array_Push):P(skillsList)/w48;
           !!en;
 
